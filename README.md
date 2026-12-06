@@ -84,15 +84,32 @@ Predicting which borrowers will get into serious financial trouble within two ye
 
 ![Monitoring scenarios](images/stability_scenarios.png)
 
+## The app
+
+The final model also runs as a small web app: enter an applicant and get the risk, the decision at the 17% threshold, and the main reasons (from SHAP).
+
+![Credit risk app](images/app_screenshot.jpg)
+
+Behind it, the notebooks' work is packaged as ordinary code:
+
+- **One model object.** `src/model.py` builds the blend (tuned gradient boosting + XGBoost, each after the cleaning) as a single scikit-learn `VotingClassifier`, so it is trained, saved and loaded in one piece with `joblib`.
+- **Input checks.** Every applicant is validated first (required fields, numbers, allowed ranges); income and dependents may be missing, as in the data.
+- **Tests.** 24 `pytest` tests cover the cleaning rules from notebook 01 (the 96/98 codes, the two meanings of `DebtRatio`, the caps) and the model's behaviour: a riskier applicant always scores higher, more late payments never lower the risk, the decision follows the threshold, a saved and reloaded model gives the same answer, and bad input gets a clear message.
+
 ## Project structure
 
 ```
+├── app.py                 # Streamlit app
+├── train.py               # trains the final model and saves it to models/
 ├── data/                  # Kaggle files (not committed – see below)
 ├── images/                # Charts saved by the notebooks
+├── models/                # the trained model (created by train.py, not committed)
 ├── notebooks/             # Numbered notebooks, run in order
 ├── src/
-│   └── features.py        # CreditFeatures: the cleaning decisions from notebook 01
+│   ├── features.py        # CreditFeatures: the cleaning decisions from notebook 01
+│   └── model.py           # the final model: build, train, save, load, assess one applicant
 ├── submissions/           # Kaggle prediction files
+├── tests/                 # pytest tests
 ├── requirements.txt
 └── README.md
 ```
@@ -100,12 +117,23 @@ Predicting which borrowers will get into serious financial trouble within two ye
 ## How to run
 
 1. Download the competition files from [Kaggle](https://www.kaggle.com/c/GiveMeSomeCredit/data) into the `data/` folder (`cs-training.csv`, `cs-test.csv`).
-2. Install the dependencies:
+2. Create an environment and install the dependencies:
    ```bash
+   python -m venv .venv
+   source .venv/bin/activate
    pip install -r requirements.txt
    ```
-3. Open the notebooks in `notebooks/` in VS Code or Jupyter and run them in order.
+3. Notebooks: open `notebooks/` in VS Code or Jupyter and run them in order.
+4. App: train the model once (about 15 seconds; add `--check` to cross-validate first), then start the app:
+   ```bash
+   python train.py
+   streamlit run app.py
+   ```
+5. Tests:
+   ```bash
+   pytest
+   ```
 
 ## Tools
 
-Python · pandas · NumPy · Matplotlib · seaborn · scikit-learn · XGBoost · SHAP · Jupyter
+Python · pandas · NumPy · Matplotlib · seaborn · scikit-learn · XGBoost · SHAP · Jupyter · Streamlit · pytest
