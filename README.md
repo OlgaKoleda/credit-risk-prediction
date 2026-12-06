@@ -6,6 +6,8 @@ Predicting which borrowers will get into serious financial trouble within two ye
 
 ![Model comparison](images/model_comparison.png)
 
+The final model also runs as a small [web app](#the-app) that explains every decision.
+
 ## Notebooks
 
 | Notebook | What it covers |
@@ -88,7 +90,9 @@ Predicting which borrowers will get into serious financial trouble within two ye
 
 The final model also runs as a small web app: enter an applicant and get the risk, the decision at the 17% threshold, and the main reasons (from SHAP).
 
-![Credit risk app](images/app_screenshot.jpg)
+![Credit risk app: examples and what-if changes](images/app_demo.gif)
+
+*From a borderline applicant to safe and risky examples, then a what-if: removing the late payments and lowering credit card use turns a rejection into an approval.*
 
 Behind it, the notebooks' work is packaged as ordinary code:
 
