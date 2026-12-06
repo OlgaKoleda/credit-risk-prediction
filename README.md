@@ -15,6 +15,8 @@ Predicting which borrowers will get into serious financial trouble within two ye
 | [03_tuning_and_blending](notebooks/03_tuning_and_blending.ipynb) | Tuning, XGBoost, blending, and a fold-by-fold check of whether tiny gains are real |
 | [04_calibration](notebooks/04_calibration.ipynb) | Are the risk scores real probabilities? How class weights break them, how to repair them, planning for losses |
 | [05_explanation_and_fairness](notebooks/05_explanation_and_fairness.ipynb) | SHAP, reasons for a rejection, how the model treats age groups, what happens without age |
+| [06_scorecard](notebooks/06_scorecard.ipynb) | A classic bank scorecard: binning, Weight of Evidence, Information Value, points, score bands, and what simplicity costs |
+| [07_stability_and_monitoring](notebooks/07_stability_and_monitoring.ipynb) | Population Stability Index, six simulated problems after launch (new applicant mix, broken data feeds, a recession), a monthly monitoring report |
 
 ## Key findings so far
 
@@ -51,6 +53,36 @@ Predicting which borrowers will get into serious financial trouble within two ye
 **Age is a fairness trade-off.** The model's probabilities are accurate for every age group, but a good borrower aged 18–30 is about nine times as likely to be wrongly rejected as one over 70. Removing age costs little (AUC 0.866 → 0.863) but does not close the gap, and it makes the model overestimate older applicants' risk by up to about 30%. Choosing which kind of fairness matters is a decision for people, not for the model.
 
 ![Fairness by age](images/fairness_age.png)
+
+## The classic scorecard
+
+**A one-page model costs about 0.015 AUC.** Banks have long used scorecards: each applicant gets points per characteristic (for example *age 62–67: 79 points*), and the sum is the credit score. Built the standard way (monotonic bins, Weight of Evidence, Information Value, logistic regression, 600 points at odds of 50:1, 20 points to double the odds), a scorecard with 8 features and 37 point values reaches ROC AUC **0.852** (Gini 0.70), against 0.866 for the boosting blend. With the illustrative costs, that is about \$1.3–1.6 million more in mistakes per 150,000 applicants (about 5%).
+
+- **Feature selection matters for the signs.** With all 12 columns, overlapping late-payment counts give one coefficient the wrong sign and another a huge weight. Dropping features with Information Value below 0.02 and the weaker of two overlapping columns costs only 0.0025 AUC.
+- **Missing income is not a risk signal:** borrowers without reported income default at 5.6%, below the 6.7% average. A bin of its own shows it; filling in the median hides it.
+- **Scores mean what they say:** 600+ points (42% of borrowers) default at 1%, below 480 at 60%. The 17% rule becomes "approve at 533 points or more".
+- **Reasons come straight from the table** ("points below the maximum"), with no extra tool.
+
+![Scorecard](images/scorecard_points.png)
+
+## Stability and monitoring
+
+**Each kind of check catches a different failure.** The data has no dates, so the model is built on 70% of the borrowers and six problems are simulated on the other 30%:
+
+| Problem | Seen immediately? | Effect two years later |
+|---|---|---|
+| Younger applicants / more applicants near their limit | Feature shift flagged (CSI 0.16–0.17), score PSI stays green | None: the model's probabilities stay right |
+| Bug: income in thousands | Feature CSI 6.6, but the blend's score PSI only 0.02 | Small: income is a weak feature |
+| Bug: utilisation in percent | Everything red; rejections jump from 10% to 23% | Cost of mistakes ×3.3 for logistic regression, +32% for the blend |
+| Bug: half of incomes missing | Feature CSI 0.72, scores barely move | None |
+| Recession (more defaults, same data) | **Nothing**: every check green | Actual default rate 11.6% vs. 6.6% predicted; cost +56%; AUC unchanged |
+
+- **Watch features, not just the score:** two of three data bugs were invisible in the blend's score PSI.
+- **Trees break more gracefully:** they do not extrapolate impossible values; logistic regression does.
+- **Concept drift is only visible in outcomes**, which take up to two years. Early lateness of new loans is the usual warning sign. Because the ranking stays right, recalibration fixes it.
+- **The Kaggle test set is the same population** as the training data (PSI below 0.0005), which is why cross-validation predicted the Kaggle scores so well.
+
+![Monitoring scenarios](images/stability_scenarios.png)
 
 ## Project structure
 
