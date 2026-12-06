@@ -2,10 +2,11 @@ pandas>=2.0
 numpy>=1.24
 matplotlib>=3.7
 seaborn>=0.12
-scikit-learn>=1.2
-jupyter
-xgboost>=2.0
+# Exact versions: the saved model in models/ can only be loaded with the versions it was trained with
+scikit-learn==1.9.1
+xgboost==3.2.0
 shap>=0.44
 joblib
+jupyter
 streamlit>=1.30
 pytest

@@ -4,6 +4,8 @@ data/*.xls
 
 # Saved models
 models/*.joblib
+# ...except the final model, which the online app needs
+!models/credit_model.joblib
 
 # Python / Jupyter
 __pycache__/
